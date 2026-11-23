@@ -52,12 +52,14 @@ const rango = (a, b) => `${a.toLocaleDateString('es-MX', { day: 'numeric', month
 const ESTADOS = {
   aprobada:  { label: 'Por pagar',     bg: 'var(--amber-soft)', fg: 'var(--amber)' },
   no_pagada: { label: 'No se paga',    bg: 'var(--red-soft)',   fg: 'var(--red)' },
+  retenida:  { label: 'Retenida',      bg: '#f3e8ff',           fg: '#6d28d9' },
   pausada:   { label: 'En revisión',   bg: '#e8eefb',           fg: 'var(--navy)' },
   cobrado:   { label: 'Por descontar', bg: '#fdeaea',           fg: '#c0392b' },
 }
 const ESTADOS_PAGADOS = {
   aprobada:  { label: 'Pagado',      bg: 'var(--green-soft)', fg: 'var(--green)' },
   no_pagada: { label: 'No se paga',  bg: 'var(--red-soft)',   fg: 'var(--red)' },
+  retenida:  { label: 'Retenida',    bg: '#f3e8ff',           fg: '#6d28d9' },
   pausada:   { label: 'En revisión', bg: '#e8eefb',           fg: 'var(--navy)' },
   cobrado:   { label: 'Descontado',  bg: 'var(--green-soft)', fg: 'var(--green)' },
 }
@@ -190,7 +192,21 @@ export default function Movimientos({ tercero, email, onBack, fecha }) {
       .eq('tercero_id', tercero.tercero_id)
       .gte('fecha', iso(lunes)).lte('fecha', iso(domingo))
       .order('fecha', { ascending: false })
-    if (error) { setError(error.message); setFilas([]) } else { setFilas(data || []) }
+    if (error) { setError(error.message); setFilas([]) } else {
+      // Rutas retenidas por certificación (vehículo, contrato o empresa sin
+      // certificar): se muestran como "Retenida" con su motivo hasta que
+      // Certificaciones las habilite o la empresa regularice.
+      let ret = {}
+      try {
+        const { data: vr } = await supabase.from('viajes_retenidos_mx')
+          .select('id_ruta, motivos').eq('tercero_id', tercero.tercero_id).eq('estado', 'retenido')
+          .gte('fecha', iso(lunes)).lte('fecha', iso(domingo))
+        for (const v of vr || []) ret[String(v.id_ruta)] = v
+      } catch (e) { console.error('retenidas:', e) }
+      setFilas((data || []).map(f => (f.tipo === 'pago' && ret[String(f.ref)])
+        ? { ...f, estado: 'retenida', motivo: `Retenida por certificación: ${ret[String(f.ref)].motivos || 'falta certificar'}. Certifica para liberarla.` }
+        : f))
+    }
 
     // Cobros y ajustes que el analista agregó a la prefactura. No van en un día
     // porque no pertenecen a uno: un saldo de la semana 37 o un paquete perdido
