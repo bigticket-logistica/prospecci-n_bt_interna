@@ -29,7 +29,7 @@ export default function Devoluciones() {
     const { data, error } = await supabaseCL.rpc('fn_portal_cl_devolver', { p_patente: d.patente, p_motivo: d.motivo, p_fecha: d.fecha || null, p_detalle: d.detalle || null })
     setBusy(false)
     if (error) return setErr(error.message)
-    setMsg(`Listo: solicitud ${data} enviada. Bigticket y tu supervisor ya están avisados; te pediremos la auditoría de entrega aquí en el portal.`)
+    setMsg(`Listo: solicitud ${data} enviada. Bigticket y tu supervisor ya están avisados. Ya tienes la auditoría de entrega pendiente en la pestaña Auditorías: hazla dentro del plazo.`)
     setD({ patente: '', motivo: '', fecha: '', detalle: '' }); cargar()
   }
   const abiertas = new Set(lista.filter((x) => ['solicitada', 'en_traspaso'].includes(x.estado)).map((x) => x.patente))
@@ -37,7 +37,7 @@ export default function Devoluciones() {
     <div>
       <style>{CSS}</style>
       <h1 className="pc-h1">Devolver vehículo</h1>
-      <div className="pc-sub">Si vas a dejar una camioneta de Bigticket, avísanos aquí. Le llega al equipo de Cuidado de Activo y a tu supervisor, y después haces la auditoría de entrega en la pestaña Auditorías.</div>
+      <div className="pc-sub">Si vas a dejar una camioneta de Bigticket, avísanos aquí. Le llega al equipo de Cuidado de Activo y a tu supervisor, y se te crea de inmediato la auditoría de entrega en la pestaña Auditorías, con su plazo.</div>
       {err && <div className="pc-card" style={{ background: '#FBE3E0', color: '#C43D2F' }}>{err}</div>}
       {msg && <div className="pc-card" style={{ background: '#E6F4EA', color: '#1f7a5c' }}>{msg}</div>}
       {patentes === null ? <div className="pc-card">Cargando…</div> : patentes.length === 0 ? <div className="pc-card">No tienes vehículos activos asignados.</div> : (

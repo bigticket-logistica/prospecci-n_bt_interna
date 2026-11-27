@@ -9,7 +9,7 @@ import { supabaseCL } from './supabaseChile'
 const TIPOS = {
   colacion: { t: 'Colación', i: '🍽️', d: 'Hasta 45 min, después de 4 h de ruta o al terminar' },
   bano: { t: 'Baño', i: '🚻', d: 'Hasta 15 min cada vez' },
-  carga: { t: 'Carga eléctrica', i: '🔌', d: 'Hasta 45 min, en una estación de carga' },
+  carga: { t: 'Carga eléctrica o de combustible', i: '⛽', d: 'Hasta 45 min, en una estación de carga o de combustible' },
   aviso: { t: 'Otra detención (avisar)', i: '📝', d: 'Cualquier otra parada fuera de ruta: elige el motivo y explica' },
   desvio: { t: 'Desvío de ruta autorizado', i: '↪️', d: 'Con la captura del WhatsApp donde tu supervisor lo autoriza' },
 }
@@ -40,7 +40,8 @@ export default function Interrupciones() {
   }
   useEffect(() => {
     cargar()
-    supabaseCL.from('ca_justificaciones_cl').select('codigo,nombre').eq('activo', true).neq('codigo', 'SIN_RESPUESTA').order('orden').then(({ data }) => setJustifs(data || []))
+    // PR-02 (25-11): los motivos de «Otra detención» salen de su propio mantenedor en el Brain
+    supabaseCL.from('ca_motivos_otra_det_cl').select('codigo,nombre').eq('activo', true).order('orden').then(({ data }) => setJustifs(data || []))
     const i = setInterval(() => setTic((t) => t + 1), 30000); return () => clearInterval(i)
   }, [])
   const abierta = lista.find((x) => !x.fin && (!patente || x.patente === patente))
