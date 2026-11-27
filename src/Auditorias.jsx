@@ -11,6 +11,8 @@
 //    guardan solas. Si se corta la señal, al volver se retoma donde quedó.
 //  · «Enviar auditoría» dice qué falta; el envío se valida de nuevo en la base.
 //  · Avisos de mantención por kilometraje arriba de la lista («Entendido»).
+//  · A-01 (25-11): cada ítem respondido «No» acepta fotos adicionales del hallazgo (opcionales, hasta 5 en total
+//    por ítem); se guardan como «codigo~2», «codigo~3»… y se pueden quitar antes de enviar.
 // ═══════════════════════════════════════════════════════════════════════════
 import { useEffect, useRef, useState } from 'react'
 import { supabaseCL } from './supabaseChile'
@@ -197,6 +199,29 @@ function HacerAuditoria({ s, yo, onSalir }) {
     finally { setSubiendo('') }
   }
 
+  // A-01: foto adicional de un ítem (opcional)
+  const MAX_FOTOS = 5
+  const tomarExtra = async (codigo, file) => {
+    if (!file) return
+    setSubiendo(codigo + '~'); setErr('')
+    try {
+      const blob = await comprimir(file)
+      const path = `${yo.rut}/${id}/${codigo}x_${Date.now()}.jpg`
+      const up = await supabaseCL.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false })
+      if (up.error) throw new Error('No se pudo subir la foto: ' + up.error.message)
+      if (!ubic.current) ubic.current = await ubicacion()
+      const { data: cod, error } = await supabaseCL.rpc('fn_portal_cl_auditoria_foto_extra', { p_id: id, p_item: codigo, p_path: path, p_lat: ubic.current?.lat ?? null, p_lng: ubic.current?.lng ?? null })
+      if (error) throw new Error(error.message)
+      setFotos((f) => ({ ...f, [cod]: { item: cod, path, url: URL.createObjectURL(blob) } }))
+    } catch (x) { setErr(x.message || 'No se pudo guardar la foto. Revisa tu señal e inténtalo de nuevo.') }
+    finally { setSubiendo('') }
+  }
+  const quitarExtra = async (cod) => {
+    const { error } = await supabaseCL.rpc('fn_portal_cl_auditoria_foto_quitar', { p_id: id, p_item: cod })
+    if (error) { setErr(error.message); return }
+    setFotos((f) => { const n = { ...f }; delete n[cod]; return n })
+  }
+
   const veh = d.vehiculo || {}, act = d.activo || {}
   const auto = (codigo) => ({
     tipo_auditoria: d.solicitud?.tipo_nombre || s.tipo_nombre,
@@ -260,6 +285,23 @@ function HacerAuditoria({ s, yo, onSalir }) {
           {subiendo === p.codigo ? 'Subiendo…' : f ? 'Repetir foto' : '📷 Tomar foto'}
           <input type="file" accept="image/*" capture={/selfie|responsable/.test(p.codigo) ? 'user' : 'environment'} style={{ display: 'none' }} disabled={!!subiendo} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; tomar(p.codigo, x) }} />
         </label>
+        {f && pideFoto(p, resp) && !LEE.includes(p.biggy) && (() => {
+          const extras = Object.keys(fotos).filter((k) => k.startsWith(p.codigo + '~')).sort()
+          return (
+            <div style={{ marginTop: 8 }}>
+              {extras.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
+                {extras.map((k) => <div key={k} style={{ position: 'relative' }}>
+                  {fotos[k]?.url ? <img className="au-fmini" src={fotos[k].url} alt="foto adicional" style={{ width: 84, height: 84, objectFit: 'cover' }} /> : <div className="pc-mini">foto</div>}
+                  <button onClick={() => quitarExtra(k)} style={{ position: 'absolute', top: 2, right: 2, border: 'none', borderRadius: 10, background: '#C43D2F', color: '#fff', fontSize: 11, padding: '1px 6px', cursor: 'pointer' }}>✕</button>
+                </div>)}
+              </div>}
+              {1 + extras.length < MAX_FOTOS && <label className={`pc-btn au-fbtn${subiendo === p.codigo + '~' ? ' off' : ''}`} style={{ background: '#fff', color: '#002E5D', border: '1px solid #002E5D' }}>
+                {subiendo === p.codigo + '~' ? 'Subiendo…' : `+ Agregar otra foto (opcional, ${1 + extras.length} de ${MAX_FOTOS})`}
+                <input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} disabled={!!subiendo} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; tomarExtra(p.codigo, x) }} />
+              </label>}
+            </div>
+          )
+        })()}
       </div>
     )
   }
