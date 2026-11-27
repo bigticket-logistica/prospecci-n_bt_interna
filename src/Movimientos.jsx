@@ -1422,8 +1422,9 @@ function MovimientosWeb({
   const nSites = new Set([...filasSC.map(f => f.sc), ...extrasSC.map(e => e.service_center)].filter(Boolean)).size
   const infoRutas = `${plural(rutasOk.length, 'ruta', 'rutas')} en ${plural(nSites, 'site', 'sites')}`
   const infoAjustes = lineasAjuste.map(l => l.concepto).join(', ')
-  // Se paga el viernes de la semana siguiente a la prefactura del lunes.
-  const fechaPago = pagada && pagadoAt ? pagadoAt : iso(sumaDias(domingo, 12))
+  // Regla de Camilo (27-nov-2026): la semana se paga el VIERNES SIGUIENTE a su
+  // cierre (domingo + 5). Ej.: semana 48, del 16 al 22-nov, se paga el 27-nov.
+  const fechaPago = pagada && pagadoAt ? pagadoAt : iso(sumaDias(domingo, 5))
 
   // ── Modo informar diferencia ─────────────────────────────────────────────
   const tipoForm = (it) => {
