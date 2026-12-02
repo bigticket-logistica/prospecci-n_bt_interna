@@ -362,9 +362,12 @@ export default function Movimientos({ tercero, email, onBack, fecha }) {
 
   const totalPagos = filasSC.filter(f => f.tipo === 'pago' && f.estado === 'aprobada')
     .reduce((s, f) => s + Number(f.monto || 0), 0)
-  const totalCobros = filasSC.filter(f => f.tipo === 'cobro').reduce((s, f) => s + Number(f.monto || 0), 0)
+  // Un "cobro" positivo es un pago a favor (cancelación de ruta, 2-dic-2026):
+  // suma en "Ajustes a tu favor", no en "Descuentos".
+  const totalCobros = filasSC.filter(f => f.tipo === 'cobro' && Number(f.monto || 0) < 0).reduce((s, f) => s + Number(f.monto || 0), 0)
     + extrasSC.reduce((s, e) => s + Math.min(Number(e.monto || 0), 0), 0)
   const totalAjustes = extrasSC.reduce((s, e) => s + Math.max(Number(e.monto || 0), 0), 0)
+    + filasSC.filter(f => f.tipo === 'cobro' && Number(f.monto || 0) > 0).reduce((s, f) => s + Number(f.monto || 0), 0)
   const totalNeto = totalPagos + totalAjustes + totalCobros
 
   // IVA y total de la prefactura del centro elegido. Si todavía no se generó,
@@ -949,7 +952,7 @@ export default function Movimientos({ tercero, email, onBack, fecha }) {
                       </div>
                       <div style={{ fontSize: 10.5, color: 'var(--muted)', marginTop: 2 }}>
                         {esCobro
-                          ? <>{m.shipment_id ? `guía ${m.shipment_id}` : ''}{m.fecha_hecho ? `${m.shipment_id ? ' · ' : ''}${m.tipo_cobro === 'noshow' ? 'del día' : 'ruta del'} ${fechaCorta(m.fecha_hecho)}` : ''}</>
+                          ? <>{m.shipment_id ? `guía ${m.shipment_id}` : ''}{m.fecha_hecho ? `${m.shipment_id ? ' · ' : ''}${m.tipo_cobro === 'noshow' || m.tipo_cobro === 'cancelacion' ? 'del día' : 'ruta del'} ${fechaCorta(m.fecha_hecho)}` : ''}</>
                           : <>{m.driver_name || 'sin conductor'}
                               {m.ns_pct != null && ` · NS ${Number(m.ns_pct).toFixed(1)}%`}
                               {m.pct_visitado != null && ` · visitado ${Number(m.pct_visitado).toFixed(1)}%`}
@@ -1239,7 +1242,7 @@ function ListaMovil({ lineas, reclamando, sel, toggleSel, pagada, reclamadas, es
                     <div className="bm-linea-s">
                       {[m.placa, m.sc].filter(Boolean).join(' · ')}
                       {esCobro
-                        ? <>{m.shipment_id ? ` · guía ${m.shipment_id}` : ''}{m.fecha_hecho ? ` · ${m.tipo_cobro === 'noshow' ? 'del día' : 'ruta del'} ${fechaCorta(m.fecha_hecho)}` : ''}</>
+                        ? <>{m.shipment_id ? ` · guía ${m.shipment_id}` : ''}{m.fecha_hecho ? ` · ${m.tipo_cobro === 'noshow' || m.tipo_cobro === 'cancelacion' ? 'del día' : 'ruta del'} ${fechaCorta(m.fecha_hecho)}` : ''}</>
                         : <>{m.driver_name ? ` · ${m.driver_name}` : ''}
                             {m.ns_pct != null && ` · NS ${Number(m.ns_pct).toFixed(1)}%`}
                             {m.tiene_auxiliar && m.monto_auxiliar ? ` · ayudante ${money(m.monto_auxiliar)}` : ''}</>}
@@ -1365,9 +1368,9 @@ function MovimientosWeb({
       const esCobro = m.tipo === 'cobro'
       const cuenta = m.estado === 'aprobada' || esCobro
       items.push({
-        key: claveDe(m), fecha: m.fecha, clase: esCobro ? 'cobro' : 'ruta', m,
+        key: claveDe(m), fecha: m.fecha, clase: esCobro ? (Number(m.monto || 0) > 0 ? 'ajuste' : 'cobro') : 'ruta', m,
         monto: Number(m.monto || 0), cuenta,
-        titulo: esCobro ? (m.concepto || 'Descuento') : [m.sc, m.ref ? `Ruta ${m.ref}` : null].filter(Boolean).join(' · '),
+        titulo: esCobro ? (m.concepto || (Number(m.monto || 0) > 0 ? 'Ajuste a tu favor' : 'Descuento')) : [m.sc, m.ref ? `Ruta ${m.ref}` : null].filter(Boolean).join(' · '),
         sub: esCobro
           ? [m.sc, m.ref ? `Ruta ${m.ref}` : null, m.placa].filter(Boolean).join(' · ')
           : [m.driver_name || 'Sin conductor', m.placa].filter(Boolean).join(' · '),
@@ -1490,7 +1493,7 @@ function MovimientosWeb({
       const lineas = items.map(({ tipo, f, it }) => {
         const m = it?.m
         return {
-          tipo: tipo === 'concepto' ? 'concepto' : tipo === 'nueva' ? 'faltante' : (it.clase === 'cobro' ? 'cobro' : 'ruta'),
+          tipo: tipo === 'concepto' ? 'concepto' : tipo === 'nueva' ? 'faltante' : ((it.clase === 'cobro' || (it.m && it.m.tipo === 'cobro')) ? 'cobro' : 'ruta'),
           fecha: f.fecha || it?.fecha || null,
           id_ruta: f.idRuta.trim() || null,
           cobro_id: it?.clase === 'cobro' ? m.cobro_id : null,
@@ -1713,7 +1716,7 @@ function MovimientosWeb({
                 {ab && g.lineas.map(it => {
                   const f = forms[it.key]
                   const marcada = !!f
-                  const rec = it.m ? (it.clase === 'cobro' ? reclamadas[`cobro|${it.m.cobro_id}`] : reclamadas[`pago|${it.m.fecha}|${it.m.ref}`]) : null
+                  const rec = it.m ? (it.m.tipo === 'cobro' ? reclamadas[`cobro|${it.m.cobro_id}`] : reclamadas[`pago|${it.m.fecha}|${it.m.ref}`]) : null
                   // El estado solo se dice en las rutas que no se pagan o están en revisión.
                   const est = it.clase === 'ruta' && it.estado && it.estado !== 'aprobada' ? (ESTADOS[it.estado] || null) : null
                   return (
