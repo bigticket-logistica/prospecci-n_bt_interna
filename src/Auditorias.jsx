@@ -285,7 +285,8 @@ function HacerAuditoria({ s, yo, onSalir }) {
           {subiendo === p.codigo ? 'Subiendo…' : f ? 'Repetir foto' : '📷 Tomar foto'}
           <input type="file" accept="image/*" capture={/selfie|responsable/.test(p.codigo) ? 'user' : 'environment'} style={{ display: 'none' }} disabled={!!subiendo} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; tomar(p.codigo, x) }} />
         </label>
-        {f && pideFoto(p, resp) && !LEE.includes(p.biggy) && (() => {
+        {/* Fotos adicionales en todos los ítems con foto, también documentos (revisión técnica + emisión de gases): Biggy lee la primera; las demás son respaldo */}
+        {f && pideFoto(p, resp) && (() => {
           const extras = Object.keys(fotos).filter((k) => k.startsWith(p.codigo + '~')).sort()
           return (
             <div style={{ marginTop: 8 }}>
