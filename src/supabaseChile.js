@@ -6,7 +6,10 @@
 import { createClient } from '@supabase/supabase-js'
 
 const CL_URL = 'https://hmowsazntdjtsvdfgutn.supabase.co'
-const CL_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhtb3dzYXpudGRqdHN2ZGZndXRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5MTc4NzgsImV4cCI6MjEwMDQ5Mzg3OH0.xAJokU0eFhof--d8R4uCRBr2-CJLzC5re0w1IPRqQR8'
+// BTF-097 · Primero la llave publicable nueva de Chile (variable de Vercel VITE_SB_CL_PUBLISHABLE_KEY).
+// La anon antigua escrita aquí es solo respaldo, hasta apagar las llaves antiguas (fines de 2026).
+const CL_ANON_ANTIGUA = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhtb3dzYXpudGRqdHN2ZGZndXRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5MTc4NzgsImV4cCI6MjEwMDQ5Mzg3OH0.xAJokU0eFhof--d8R4uCRBr2-CJLzC5re0w1IPRqQR8'
+const CL_ANON = import.meta.env.VITE_SB_CL_PUBLISHABLE_KEY || CL_ANON_ANTIGUA
 
 export const supabaseCL = createClient(CL_URL, CL_ANON, { auth: { storageKey: 'bt-portal-cl', persistSession: true, autoRefreshToken: true } })
 
