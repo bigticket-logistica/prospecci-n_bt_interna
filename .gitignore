@@ -1,0 +1,6 @@
+# BTF-097: nunca subir dependencias, lo armado, las llaves locales ni la app Android
+node_modules
+dist/
+.env*
+!.env.example
+android/
