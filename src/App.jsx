@@ -23,6 +23,7 @@ import Reclamos from './Reclamos'
 import MiFlota from './MiFlota'
 import AvisoCertificacion from './AvisoCertificacion'
 import Mensajes from './Mensajes'
+import Comunicado from './Comunicado'
 import { Red, Bloque } from './Red'
 import { ShellMovil, esMovil } from './ArmazonMovil'
 import { iniciarNativo, registrarPush, esApp } from './nativo'
@@ -266,7 +267,7 @@ function AppMexico() {
     try { destino = sessionStorage.getItem('bt_destino'); sessionStorage.removeItem('bt_destino') } catch { /* sin sessionStorage */ }
     if (!destino) return
     const dePagos = ['movimientos', 'descuentos', 'diferencias', 'facturacion', 'facturado', 'pagado']
-    const permitidas = ['postula', 'flota', 'consultas', 'docs', 'perfil', 'estado', 'firma', 'baja', 'certificar', 'reclamos', 'mensajes',
+    const permitidas = ['postula', 'flota', 'consultas', 'docs', 'perfil', 'estado', 'firma', 'baja', 'certificar', 'reclamos', 'mensajes', 'comunicado',
       ...(tercero.pagosHabilitados ? dePagos : [])]
     if (permitidas.includes(destino)) setView(destino)
   }, [tercero])
@@ -317,6 +318,8 @@ function AppMexico() {
       {view === 'desempeno' && <Bloque nombre="Desempeño"><Desempeno onBack={() => setView('home')} /></Bloque>}
       {view === 'mensajes' && <Bloque nombre="Mis mensajes">
         <Mensajes tercero={tercero} onIr={(v, ref) => { setFecha(ref); setView(v) }} /></Bloque>}
+      {view === 'comunicado' && <Bloque nombre="Correo de Bigticket">
+        <Comunicado key={fecha || 'ultimo'} tercero={tercero} id={fecha} onIr={(v) => { setFecha(null); setView(v) }} /></Bloque>}
       {view === 'consultas' && <Consultas tercero={tercero} onBack={() => setView('home')} />}
       {view === 'docs' && <Bloque nombre="Documentos"><Documentos tercero={tercero} onBack={() => setView('home')} /></Bloque>}
       {view === 'flota' && <FlotaPersonal tercero={tercero} onBack={() => setView('home')} onCertificar={() => setView('certificar')} />}

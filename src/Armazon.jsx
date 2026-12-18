@@ -53,7 +53,7 @@ const MENU = [
 // el menú (formularios de certificación, consultas, postula) marcan a su grupo.
 const GRUPO_DE = {
   home: 'inicio',
-  mensajes: 'mensajes', consultas: 'mensajes',
+  mensajes: 'mensajes', consultas: 'mensajes', comunicado: 'mensajes',
   movimientos: 'billetera', descuentos: 'billetera',
   facturacion: 'facturacion', facturado: 'facturacion', pagado: 'facturacion',
   flota: 'operacion', desempeno: 'operacion', reclamos: 'operacion',

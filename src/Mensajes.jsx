@@ -35,6 +35,7 @@ const BOTON = {
   facturado: 'Ver factura', pagado: 'Ver pago', estado: 'Ver certificación',
   firma: 'Ver contrato', docs: 'Ver documentos', perfil: 'Ver perfil',
   flota: 'Ver flota', consultas: 'Ver mensaje', postula: 'Ver campañas',
+  comunicado: 'Ver correo',
 }
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -82,7 +83,7 @@ export function conMonto(texto) {
   return <>{t.slice(0, m.index)}<strong className="msg-amount">{m[0]}</strong>{t.slice(m.index + m[0].length)}</>
 }
 
-const CATEGORIAS = ['Mi billetera', 'Facturación', 'Mi operación', 'Certificación']
+const CATEGORIAS = ['Mi billetera', 'Facturación', 'Mi operación', 'Certificación', 'Comunicados']
 
 const SobreCerrado = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
